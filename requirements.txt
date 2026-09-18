@@ -1,0 +1,13 @@
+pandas
+numpy
+scikit-learn
+scipy
+geopandas
+shapely
+pyproj
+h3
+requests
+python-dotenv
+matplotlib
+jupyter
+pyarrow
