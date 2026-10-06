@@ -13,6 +13,10 @@ def calculate_activity_history(
     spatial bucket and uses only events occurring BEFORE the
     current event start time.
 
+    Events sharing the same start_time are treated as occurring
+    simultaneously. Therefore, they do not count each other
+    as historical activity.
+
     Parameters
     ----------
     event_duration : pd.DataFrame
@@ -45,14 +49,12 @@ def calculate_activity_history(
     ]
 
     missing_duration = [
-        c
-        for c in required_duration
+        c for c in required_duration
         if c not in event_duration.columns
     ]
 
     missing_spatial = [
-        c
-        for c in required_spatial
+        c for c in required_spatial
         if c not in spatial_extent.columns
     ]
 
@@ -87,6 +89,7 @@ def calculate_activity_history(
         on="event_id",
         how="left",
         sort=False,
+        validate="one_to_one",
     )
 
     # ---------------------------------------------------------
@@ -166,7 +169,7 @@ def calculate_activity_history(
     # ---------------------------------------------------------
 
     df = df.sort_values(
-        ["location_key", "start_time"],
+        ["location_key", "start_time", "event_id"],
         kind="mergesort",
     ).reset_index(drop=True)
 
@@ -180,8 +183,9 @@ def calculate_activity_history(
 
     time_values = (
         df["start_time"]
+        .dt.as_unit("ns")
         .astype("int64")
-        .to_numpy()
+        .to_numpy(dtype=np.int64)
     )
 
     frp_values = (
@@ -258,25 +262,24 @@ def calculate_activity_history(
             continue
 
         # -----------------------------------------------------
-        # Strictly before current event
+        # Find first event index for each unique timestamp
         # -----------------------------------------------------
 
-        previous_idx = np.arange(
+        unique_time_starts = np.r_[
+            0,
+            np.flatnonzero(
+                times[1:] != times[:-1]
+            ) + 1,
+        ]
+
+        # -----------------------------------------------------
+        # Cumulative values
+        # -----------------------------------------------------
+
+        cumulative_events = np.arange(
             group_size,
-            dtype=np.int32,
+            dtype=np.int64,
         )
-
-        # -----------------------------------------------------
-        # Event count
-        # -----------------------------------------------------
-
-        historical_event_count[
-            start_idx:end_idx
-        ] = previous_idx
-
-        # -----------------------------------------------------
-        # Cumulative FRP
-        # -----------------------------------------------------
 
         cumulative_frp = np.empty(
             group_size + 1,
@@ -290,16 +293,6 @@ def calculate_activity_history(
             out=cumulative_frp[1:],
         )
 
-        historical_frp_sum[
-            start_idx:end_idx
-        ] = cumulative_frp[
-            previous_idx
-        ]
-
-        # -----------------------------------------------------
-        # Cumulative observation count
-        # -----------------------------------------------------
-
         cumulative_observations = np.empty(
             group_size + 1,
             dtype=np.float64,
@@ -312,11 +305,46 @@ def calculate_activity_history(
             out=cumulative_observations[1:],
         )
 
-        historical_observation_count[
-            start_idx:end_idx
-        ] = cumulative_observations[
-            previous_idx
+        # -----------------------------------------------------
+        # For each timestamp group:
+        #
+        # history = everything BEFORE this timestamp
+        # -----------------------------------------------------
+
+        unique_time_ends = np.r_[
+            unique_time_starts[1:],
+            group_size,
         ]
+
+        for group_start, group_end in zip(
+            unique_time_starts,
+            unique_time_ends,
+        ):
+
+            historical_count = group_start
+
+            historical_sum = cumulative_frp[
+                group_start
+            ]
+
+            historical_obs = cumulative_observations[
+                group_start
+            ]
+
+            historical_event_count[
+                start_idx + group_start:
+                start_idx + group_end
+            ] = historical_count
+
+            historical_frp_sum[
+                start_idx + group_start:
+                start_idx + group_end
+            ] = historical_sum
+
+            historical_observation_count[
+                start_idx + group_start:
+                start_idx + group_end
+            ] = historical_obs
 
     # ---------------------------------------------------------
     # Historical averages
@@ -393,6 +421,25 @@ def calculate_activity_history(
         raise RuntimeError(
             "Activity-history output row count does not "
             "match the input event count."
+        )
+
+    if result["event_id"].nunique() != len(result):
+        raise RuntimeError(
+            "Activity-history output contains duplicate event IDs."
+        )
+
+    if (
+        result["historical_event_count"] < 0
+    ).any():
+        raise RuntimeError(
+            "Historical event count contains negative values."
+        )
+
+    if (
+        result["historical_frp_sum"] < 0
+    ).any():
+        raise RuntimeError(
+            "Historical FRP sum contains negative values."
         )
 
     return result

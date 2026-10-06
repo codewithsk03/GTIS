@@ -173,9 +173,10 @@ def calculate_recurrence(
     ].to_numpy(dtype=object)
 
     time_values = (
-        df["start_time"]
-        .astype("int64")
-        .to_numpy()
+    df["start_time"]
+    .dt.as_unit("ns")
+    .astype("int64")
+    .to_numpy(dtype=np.int64)
     )
 
     n = len(df)
