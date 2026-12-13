@@ -88,6 +88,7 @@ export default function HomePage() {
 
   const [userLat, setUserLat] = useState<number>(22.3646);
   const [userLon, setUserLon] = useState<number>(69.8599);
+  const [gpsStatus, setGpsStatus] = useState<string>("Demo GPS (Click 📍 Live GPS)");
   const [userPhone, setUserPhone] = useState<string>("+91-9876543210");
   const [consentAccepted, setConsentAccepted] = useState<boolean>(false);
   const [offlineSim, setOfflineSim] = useState<boolean>(false);
@@ -154,6 +155,39 @@ export default function HomePage() {
     };
   }, []);
 
+  const startLiveGps = useCallback(() => {
+    if (!("geolocation" in navigator)) {
+      setGpsStatus("Geolocation unsupported in browser");
+      return;
+    }
+    setGpsStatus("Acquiring Live GPS...");
+    navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lon = Number(pos.coords.longitude.toFixed(6));
+        setUserLat(lat);
+        setUserLon(lon);
+        setGpsStatus(`Live GPS (±${Math.round(pos.coords.accuracy)}m)`);
+        fetch(`${API_BASE}/api/users/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: "USR-ACTIVE",
+            name: "Live GPS User",
+            phone: userPhone,
+            latitude: lat,
+            longitude: lon,
+            consent_accepted: true,
+          }),
+        }).catch(() => {});
+      },
+      (err) => {
+        setGpsStatus(`GPS Denied/Unavailable (${err.message})`);
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+  }, [userPhone]);
+
   const handleAcceptProtection = async () => {
     setConsentAccepted(true);
     localStorage.setItem("gtis_consent", "true");
@@ -163,30 +197,8 @@ export default function HomePage() {
     if ("Notification" in window && Notification.permission === "default") {
       Notification.requestPermission().catch(() => {});
     }
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setUserLat(Number(pos.coords.latitude.toFixed(6)));
-          setUserLon(Number(pos.coords.longitude.toFixed(6)));
-        },
-        () => {}
-      );
-    }
-    try {
-      await fetch(`${API_BASE}/api/users/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: "USR-ACTIVE",
-          name: "Registered Citizen",
-          phone: userPhone,
-          latitude: userLat,
-          longitude: userLon,
-          consent_accepted: true,
-        }),
-      });
-    } catch {}
-    setStatusBanner("Background Protection & Offline Map Cache Activated! Works even if net is off.");
+    startLiveGps();
+    setStatusBanner("Background Protection, Live GPS & Offline Map Cache Activated! Works even if net is off.");
   };
 
   const simulateProximityFire = async (distanceMeters: number) => {
@@ -312,6 +324,23 @@ export default function HomePage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <button
+            onClick={startLiveGps}
+            style={{
+              padding: "7px 12px",
+              borderRadius: 8,
+              border: "1px solid #3b82f6",
+              background: "rgba(59,130,246,0.16)",
+              color: "#93c5fd",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+            title={`Current: ${userLat}, ${userLon}`}
+          >
+            📍 {gpsStatus}
+          </button>
+
           <button
             onClick={() => setOfflineSim((v) => !v)}
             style={{
@@ -669,15 +698,40 @@ export default function HomePage() {
               </div>
 
               {selectedEvent && evacuation && (
-                <OfflineEvacuationMap
-                  fire={selectedEvent}
-                  userLat={userLat}
-                  userLon={userLon}
-                  evacuation={evacuation}
-                  nearestFireStation={nearestFireStation}
-                  nearestPoliceStation={nearestPoliceStation}
-                  userDistanceM={userDistanceM}
-                />
+                <>
+                  <div
+                    style={{
+                      background: "rgba(16,185,129,0.12)",
+                      border: "1px solid rgba(16,185,129,0.45)",
+                      borderRadius: 10,
+                      padding: 12,
+                      fontSize: 12,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontWeight: 800, color: "#6ee7b7", fontSize: 13 }}>
+                        🧭 EVACUATION DIRECTION: HEAD {evacuation.direction_cardinal} ({evacuation.bearing_deg}°)
+                      </span>
+                      <span style={{ color: "#cbd5e1", fontWeight: 600 }}>
+                        {evacuation.target.distance_m}m • ~{Math.max(1, Math.ceil((evacuation.target.distance_m || 500) / 80))} min walk
+                      </span>
+                    </div>
+                    <div style={{ color: "#e2e8f0", marginTop: 6, lineHeight: 1.45 }}>
+                      1. Move away from <b>{selectedEvent.location_name}</b> ({Math.round(userDistanceM)}m from you) toward{" "}
+                      <b>{evacuation.direction_cardinal}</b>.<br />
+                      2. Target Safe Zone: <b>{evacuation.target.name}</b> ({evacuation.target.lat}, {evacuation.target.lon}).
+                    </div>
+                  </div>
+                  <OfflineEvacuationMap
+                    fire={selectedEvent}
+                    userLat={userLat}
+                    userLon={userLon}
+                    evacuation={evacuation}
+                    nearestFireStation={nearestFireStation}
+                    nearestPoliceStation={nearestPoliceStation}
+                    userDistanceM={userDistanceM}
+                  />
+                </>
               )}
 
               <div style={{ background: "#0b1220", padding: 12, borderRadius: 10, border: "1px solid #1e293b" }}>
