@@ -51,10 +51,31 @@ export default function GisMap({
       zoomControl: true,
     });
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO | GTIS SIH26162",
+    const osmStreet = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors | GTIS SIH26162",
       maxZoom: 19,
-    }).addTo(map);
+    });
+
+    const esriSatellite = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics | GTIS",
+        maxZoom: 19,
+      }
+    );
+
+    esriSatellite.addTo(map);
+
+    L.control
+      .layers(
+        {
+          "🛰️ Satellite Imagery": esriSatellite,
+          "🗺️ OpenStreetMap Street": osmStreet,
+        },
+        {},
+        { position: "topright" }
+      )
+      .addTo(map);
 
     map.on("click", (e: L.LeafletMouseEvent) => {
       if (onMapClick) onMapClick(e.latlng.lat, e.latlng.lng);
