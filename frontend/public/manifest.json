@@ -1,0 +1,16 @@
+{
+  "name": "GTIS — Geospatial Thermal Intelligence System",
+  "short_name": "GTIS Fire AI",
+  "description": "SIH26162 AI-Based Industrial Fire & Thermal Source Detection with Offline Emergency Evacuation",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#ef4444",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

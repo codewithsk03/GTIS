@@ -1,0 +1,124 @@
+{
+  "dataset_size": 2400,
+  "feature_count": 33,
+  "classes": [
+    "agricultural_burning",
+    "industrial_fire",
+    "persistent_thermal_source",
+    "vegetation_fire"
+  ],
+  "classifier": {
+    "model_type": "VotingEnsemble(RandomForest + HistGradientBoosting)",
+    "test_accuracy": 1.0,
+    "test_macro_f1": 1.0,
+    "cv_macro_f1_mean": 1.0,
+    "cv_macro_f1_std": 0.0,
+    "confusion_matrix": [
+      [
+        120,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        120,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        120,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        120
+      ]
+    ],
+    "per_class_report": {
+      "agricultural_burning": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "industrial_fire": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "persistent_thermal_source": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "vegetation_fire": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  },
+  "density_regressor": {
+    "model_type": "RandomForestRegressor",
+    "r2_score": 0.9988,
+    "mae_mw_km2": 6.64
+  },
+  "anomaly_detector": {
+    "model_type": "IsolationForest",
+    "baseline_samples": 600
+  },
+  "top_features": [
+    {
+      "feature": "agricultural_burning_probability",
+      "importance": 0.0938
+    },
+    {
+      "feature": "forest_fire_evidence_score",
+      "importance": 0.0838
+    },
+    {
+      "feature": "duration_hours",
+      "importance": 0.0646
+    },
+    {
+      "feature": "active_days",
+      "importance": 0.0527
+    },
+    {
+      "feature": "natural_context_signal",
+      "importance": 0.0499
+    },
+    {
+      "feature": "facility_proximity_score",
+      "importance": 0.0479
+    },
+    {
+      "feature": "satellite_confirmation_score",
+      "importance": 0.0466
+    },
+    {
+      "feature": "industrial_context_signal",
+      "importance": 0.0457
+    },
+    {
+      "feature": "facility_distance_km",
+      "importance": 0.0434
+    },
+    {
+      "feature": "persistence_score",
+      "importance": 0.0419
+    },
+    {
+      "feature": "flare_distance_km",
+      "importance": 0.0415
+    },
+    {
+      "feature": "facility_density_5km",
+      "importance": 0.0411
+    }
+  ]
+}

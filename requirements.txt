@@ -7,7 +7,13 @@ shapely
 pyproj
 h3
 requests
+httpx
+fastapi
+uvicorn
+pydantic
+joblib
 python-dotenv
 matplotlib
 jupyter
 pyarrow
+pytest

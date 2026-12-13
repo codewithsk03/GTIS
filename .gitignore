@@ -41,3 +41,8 @@ Thumbs.db
 
 # VS Code local settings
 .vscode/
+
+# Frontend & Tests
+frontend/node_modules/
+frontend/.next/
+.pytest_cache/
